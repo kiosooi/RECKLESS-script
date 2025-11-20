@@ -1,0 +1,166 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Character Picker UI",
+    LoadingTitle = "Loading...",
+    LoadingSubtitle = "by Koa",
+    ConfigurationSaving = {
+        Enabled = false
+    }
+})
+
+local Tab = Window:CreateTab("Main")
+
+-- Paragraphs
+Tab:CreateParagraph({
+    Title = "Survivor Names",
+    Content = "Type the exact Survivor name below to teleport to its button."
+})
+
+Tab:CreateParagraph({
+    Title = "Killer Names",
+    Content = "Type the exact Killer (Attacker) name below to teleport to its button."
+})
+
+---------------------------------------------------------------------
+-- Helper function
+---------------------------------------------------------------------
+
+local function safeTP(char, pos)
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        hrp.CFrame = pos + Vector3.new(0, 3, 0)
+        task.wait(0.05)
+        hrp.AssemblyLinearVelocity = Vector3.zero
+    end
+end
+
+---------------------------------------------------------------------
+-- Survivor Textbox
+---------------------------------------------------------------------
+
+Tab:CreateInput({
+    Name = "Survivor Name",
+    PlaceholderText = "Type Survivor name...",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(name)
+        local folder = workspace:FindFirstChild("SurvivorSelect")
+        local char = game.Players.LocalPlayer.Character
+        if not folder or not char then return end
+
+        local button = folder:FindFirstChild(name)
+        if button and button:IsA("BasePart") then
+            safeTP(char, button.CFrame)
+        end
+    end
+})
+
+---------------------------------------------------------------------
+-- Killer Textbox (Attackers)
+---------------------------------------------------------------------
+
+Tab:CreateInput({
+    Name = "Killer Name",
+    PlaceholderText = "Type Killer (Attacker) name...",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(name)
+        local folder = workspace:FindFirstChild("AttackerSelect")
+        local char = game.Players.LocalPlayer.Character
+        if not folder or not char then return end
+
+        local button = folder:FindFirstChild(name)
+        if button and button:IsA("BasePart") then
+            safeTP(char, button.CFrame)
+        end
+    end
+})
+
+---------------------------------------------------------------------
+-- Teleport to Survivor Spawn
+---------------------------------------------------------------------
+
+Tab:CreateButton({
+    Name = "Go To Survivor TeleportPosition",
+    Callback = function()
+        local folder = workspace:FindFirstChild("SurvivorSelect")
+        local tp = folder and folder:FindFirstChild("TeleportPosition")
+        local char = game.Players.LocalPlayer.Character
+        if tp and tp:IsA("BasePart") and char then
+            safeTP(char, tp.CFrame)
+        end
+    end
+})
+
+---------------------------------------------------------------------
+-- Teleport to Killer Spawn
+---------------------------------------------------------------------
+
+Tab:CreateButton({
+    Name = "Go To Killer TeleportPosition",
+    Callback = function()
+        local folder = workspace:FindFirstChild("AttackerSelect")
+        local tp = folder and folder:FindFirstChild("TeleportPosition")
+        local char = game.Players.LocalPlayer.Character
+        if tp and tp:IsA("BasePart") and char then
+            safeTP(char, tp.CFrame)
+        end
+    end
+})
+
+---------------------------------------------------------------------
+-- Teleport to Lobby (random spawn)
+---------------------------------------------------------------------
+
+Tab:CreateButton({
+    Name = "Teleport To Lobby",
+    Callback = function()
+        local lobby = workspace:FindFirstChild("Lobby")
+        if not lobby then return end
+
+        local char = game.Players.LocalPlayer.Character
+        if not char then return end
+
+        local spawns = {}
+
+        for _, v in ipairs(lobby:GetChildren()) do
+            if v.Name == "SpawnLocation" and v:IsA("BasePart") then
+                table.insert(spawns, v)
+            end
+        end
+
+        if #spawns > 0 then
+            local chosen = spawns[math.random(1, #spawns)]
+            safeTP(char, chosen.CFrame)
+        end
+    end
+})
+
+---------------------------------------------------------------------
+-- Collect All Tix once
+---------------------------------------------------------------------
+
+Tab:CreateButton({
+    Name = "Collect All Tix",
+    Callback = function()
+        local player = game.Players.LocalPlayer
+        local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not hrp then
+            warn("HumanoidRootPart not found!")
+            return
+        end
+
+        local tixFolder = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Tix")
+        if not tixFolder then
+            warn("Tix folder not found in workspace.Map")
+            return
+        end
+
+        for _, tixPart in ipairs(tixFolder:GetChildren()) do
+            if tixPart:IsA("BasePart") and tixPart:FindFirstChildWhichIsA("TouchTransmitter") then
+                local touchTransmitter = tixPart:FindFirstChildWhichIsA("TouchTransmitter")
+                firetouchinterest(hrp, tixPart, 0) -- touch start
+                firetouchinterest(hrp, tixPart, 1) -- touch end
+            end
+        end
+    end
+})
